@@ -22,6 +22,11 @@ function CreateOptionsWithIDfromArray($arr) {
  foreach ($arr as $i)
 	echo "<option id=\"o$i\" value=\"$i\">$productlist[$i]</option>\n";
 }
+function CreateMinerFoodOptionsWithIDfromArray($arr) {
+ global $productlist;
+ foreach ($arr as $i)
+	echo "<option id=\"mf$i\" value=\"$i\">$productlist[$i]</option>\n";
+}
 function CreateMonsterOptions() {
  global $monsterlist;
  if (isset($monsterlist[1]))
@@ -66,6 +71,12 @@ function CreateEventGardenOptions() {
  global $eventgardenproductlist;
  foreach ($eventgardenproductlist as $key => $value)
   echo "<option value=\"$key\">$value</option>\n";
+}
+function CreateStonemasonOptions() {
+ global $stonemasonproductlist;
+ if (isset($stonemasonproductlist[1]))
+  foreach ($stonemasonproductlist as $key => $value)
+   echo "<option value=\"$key\">$value</option>\n";
 }
 function CreateSelectionsForBuildingID($BuildingID, $position) {
  echo "<select id=\"itempos$position\" name=\"itempos$position\" onchange=\"checkAmountPos('$position');\">\n";
@@ -346,6 +357,12 @@ function CreateSelectionsForBuildingID($BuildingID, $position) {
         CreateEventGardenOptions();
         echo "</select>\n";
         break;
+  case "stonemason":
+        // Steinmetz
+        echo "<option value=\"sleep\">Sleep</option>\n";
+        CreateStonemasonOptions();
+        echo "</select>\n";
+        break;
   default:
         // nicht unterstuetzte auswahl
         echo "<option value=\"sleep\">Sleep</option></select>\n";
@@ -412,6 +429,9 @@ function PlaceQueues($gamepath, $farm, $position, $QueueNum) {
 	break;
   case "eventgarden":
 	$buildingType = "EventGarden";
+	break;
+  case "stonemason":
+	$buildingType = "Stonemason";
 	break;
   case "1": // this has to be the last case before the default!
   case "2": // otherwise it would mess up buildings found in "1" ,"2", "3" and "4" folders
@@ -509,6 +529,7 @@ function CreateOptionForQueueList($queueItem, $buildingType) {
  global $windmillproductlist;
  global $ponyfarmproductlist;
  global $eventgardenproductlist;
+ global $stonemasonproductlist;
  if ($queueItem == "sleep\n")
   $queueItemFriendlyName = "Sleep";
  else {
@@ -560,6 +581,9 @@ function CreateOptionForQueueList($queueItem, $buildingType) {
    break;
    case "EventGarden":
    $queueItemFriendlyName = $eventgardenproductlist[rtrim($queueItem)];
+   break;
+   case "Stonemason":
+   $queueItemFriendlyName = $stonemasonproductlist[intval($queueItem)];
    break;
    default:
    $queueItemFriendlyName = "Sleep";

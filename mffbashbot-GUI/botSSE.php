@@ -42,5 +42,13 @@ while (1) {
  if (connection_aborted())
   break;
 
- sleep(10);
+ for ($i = 0; $i < 10; $i++) {
+  sleep(1);
+  // send an SSE comment: enforces network I/O, ignored by client side JS
+  echo ":\n\n";
+  flush();
+  if (connection_aborted())
+   break 2;
+ }
 }
+?>

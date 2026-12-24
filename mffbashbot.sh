@@ -111,6 +111,10 @@ echo $BASHPID > "$PIDFILE"
 # renice -n $NICELVL $$
 #fi
 
+# try and get the version no. of the current Firefox release
+FFCURVERURL="https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/release/browser/config/version.txt"
+FFCURVER=$(wget -T10 -qO - $FFCURVERURL | grep -Eo '[0-9]+\.[0-9]')
+
 while (true); do
  WORKERQUEUE=$((++WORKERQUEUE))
  ERRCOUNT=0
@@ -172,7 +176,7 @@ while (true); do
  NANOVALUE=$(($(date +%s%N) / 1000000))
  LOGOFFURL="https://s${MFFSERVER}.${DOMAIN}/main.php?page=logout&logoutbutton=1"
  POSTURL="https://www.${DOMAIN}/ajax/createtoken2.php?n=${NANOVALUE}"
- AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0"
+ AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${FFCURVER:-151.0}) Gecko/20100101 Firefox/${FFCURVER:-151.0}"
  # There's another AGENT string in logonandgetfarmdata.sh (!)
  POSTDATA="server=${MFFSERVER}&username=${MFFUSER}&password=${MFFPASS}&ref=&retid="
 
@@ -530,6 +534,32 @@ while (true); do
    fi
    if ! grep -q "scoutfood = 0" $CFGFILE && grep -q "scoutfood = " $CFGFILE; then
     checkScouts
+   fi
+  fi
+
+  # Artisans' Village
+  if [ $PLAYERLEVELNUM -ge 53 ]; then
+   echo "Checking for pending tasks at the artisans' village..."
+   if ! grep -q "minerfood = 0" $CFGFILE && grep -q "minerfood = " $CFGFILE; then
+    echo "Checking for pending tasks at the quarry..."
+    for FARM in {1..8}; do # abuse FARM for SLOT
+     for SLOT in {1..3}; do # and SLOT for POSITION :P
+      if checkTimeRemaining '.updateblock.mine.data.productions["'${FARM}'"]?["'${SLOT}'"]?.remain'; then
+       checkMines $FARM $SLOT
+      fi
+     done
+    done
+   fi
+   PLACEEXISTS=$($JQBIN -r '.updateblock.stonemason | type' $FARMDATAFILE 2>/dev/null)
+   if [ "$PLACEEXISTS" != "number" ] && [ "$PLACEEXISTS" != "null" ]; then
+    PLACEEXISTS=$($JQBIN -r '.updateblock.stonemason.data.level' $FARMDATAFILE) # read stonemason's level
+    for SLOT in {1..4}; do
+     [ $SLOT -eq 2 ] && [ $PLACEEXISTS -lt 5 ] && continue
+     [ $SLOT -eq 3 ] && [ $PLACEEXISTS -lt 10 ] && continue
+     [ $SLOT -eq 4 ] && [ $PLACEEXISTS -lt 15 ] && continue
+     echo "Checking for pending tasks in stonemason's slot ${SLOT}..."
+     doArtisansVillage artisansvillage stonemason ${SLOT}
+    done
    fi
   fi
 
