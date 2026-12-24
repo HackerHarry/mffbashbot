@@ -1,6 +1,9 @@
 <?php
 // Die meisten Werte kommen aus den LIVE Daten und stehen ergo NICHT hier
 // Einige Daten werden bei Anmeldung extrahiert, andere aus den individuellen Farmdaten gewonnen
+// Dummerweise wird an einigen Stellen im PHP Code das Semikolon als Trenner 'xhttp.[...].split(";")'
+// für Datenfelder verwendet. Eine Änderung aller Deutschen Umlaute auf die &....;
+// Kodierung würde Fehler provozieren. TODO: XHR-Anworten auf JSON umstellen ;)
 $ponyfarmproductlist = [2 => "2 Std. Ausritt", 4 => "4 Std. Ausritt", 8 => "8 Std. Ausritt"];
 $strings['mill'] = 'M&uuml;hle';
 $strings['pleasewait'] = 'Bitte warten...';
@@ -207,5 +210,6 @@ $strings['servespicehousefarmies'] = 'Gewürzhaus-Kunden bedienen';
 $strings['servespicehousefarmies-tt'] = 'Diese Funktion ist für Spieler gedacht, die Questreihe sechs abgeschlossen haben und FUNKTIONIERT NUR WENN nicht bedienbare Gewürzhaus-Kunden weggeschickt werden!';
 $strings['dotrains'] = 'Züge beladen und abschicken';
 $strings['dotrains-tt'] = 'Züge werden nur unter ganz bestimmten Bedingungen automatisch beladen und abgeschickt';
+$strings['minerfood'] = 'Energie auffüllen & Material abbauen';
 // $strings[''] = '';
 ?>

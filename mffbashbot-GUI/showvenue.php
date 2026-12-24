@@ -32,6 +32,9 @@ switch ($farm) {
  case "farmersmarket2":
   $position = [0 => ["cowracing", $strings['farmersmarket2BuildingFriendlyName'][0], "cowracing"], 1 => ["fishing", $strings['farmersmarket2BuildingFriendlyName'][1], "fishing"], 2 => ["scouts", $strings['farmersmarket2BuildingFriendlyName'][2], "scouts"]];
   break;
+ case "artisansvillage":
+  $position = [0 => ["stonemason", $strings['artisansvillageBuildingFriendlyName'][1], "stonemason"]];
+  break;
  default:
   exit("1");
 }

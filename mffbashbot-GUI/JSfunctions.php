@@ -152,7 +152,7 @@ function saveMisc() {
  'carefood', 'caretoy', 'careplushy', 'autobuyrefillto', 'weathermitigation',
  'summercut', 'wintercut', 'vinedefoliation', 'vinefertiliser', 'vinewater',
  'sushibarsoup', 'sushibarsalad', 'sushibarsushi', 'sushibardessert',
- 'scoutfood', 'ovenslot1', 'ovenslot2', 'ovenslot3'];
+ 'scoutfood', 'ovenslot1', 'ovenslot2', 'ovenslot3', 'minerfood'];
  var aToggles = ['puzzlepartstoggle', 'farmiestoggle', 'forestryfarmiestoggle',
  'munchiestoggle', 'flowerfarmiestoggle', 'spicehousefarmiestoggle',
  'dospicehousefarmiestoggle', 'correctqueuenumtoggle', 'ponyenergybartoggle',
@@ -243,6 +243,7 @@ function saveConfig() {
   case "farmersmarket":
   case "farmersmarket2":
   case "foodworld":
+  case "artisansvillage":
   case "city2":
    if (sFarm == "farmersmarket")
     var fmpos = ["flowerarea", "nursery", "monsterfruit", "pets", "vet"];
@@ -252,6 +253,8 @@ function saveConfig() {
     var fmpos = ["sawmill", "carpentry", "forestry"];
    if (sFarm == "foodworld")
     var fmpos = ["sodastall", "snackbooth", "pastryshop", "icecreamparlour"];
+   if (sFarm == "artisansvillage")
+    var fmpos = ["stonemason"];
    if (sFarm == "city2")
     var fmpos = ["windmill", "trans25", "trans26", "powerups", "tools", "trans27", "trans28", "trans29", "trans210", "eventgarden"];
 

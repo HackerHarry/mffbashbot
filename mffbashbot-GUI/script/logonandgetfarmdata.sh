@@ -40,13 +40,15 @@ FORESTRYPRODUCTS=/tmp/forestryproducts-${MFFLANG}.txt
 FORMULAS=/tmp/formulas-${MFFLANG}.txt
 EVTGARDENCROP=/tmp/eventgardencrop-${MFFLANG}.txt
 MFFSTRINGS=/tmp/mffstrings-${MFFLANG}.txt
+FFCURVERURL="https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/release/browser/config/version.txt"
+FFCURVER=$(wget -T10 -qO - $FFCURVERURL | grep -Eo '[0-9]+\.[0-9]')
 
 # remove lingering cookies
 rm $COOKIEFILE 2>/dev/null
 NANOVALUE=$(echo $(($(date +%s%N)/1000000)))
 LOGOFFURL="https://s${MFFSERVER}.${DOMAIN}/main.php?page=logout&logoutbutton=1"
 POSTURL="https://www.${DOMAIN}/ajax/createtoken2.php?n=${NANOVALUE}"
-AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0"
+AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:${FFCURVER:-151.0}) Gecko/20100101 Firefox/${FFCURVER:-151.0}"
 POSTDATA="server=${MFFSERVER}&username=${MFFUSER}&password=${MFFPASS}&ref=&retid="
 VERURL="https://raw.githubusercontent.com/HackerHarry/mffbashbot/master/version.txt"
 
@@ -81,7 +83,7 @@ grep 'var products_eventgarden =' $OUTFILE | sed  's/var products_eventgarden = 
 # we need to preserve single quotes (') within strings
 iMaxFarm=10
 sValue=$(grep "var farmname = " $OUTFILE | sed "s/var farmname = //" | tr -d '\\;\r' | sed "s/^'//;s/'$//")
-jData='{"farmFriendlyName":{},"forestryBuildingFriendlyName":[],"foodworldBuildingFriendlyName":[],"farmersmarket2BuildingFriendlyName":[]}'
+jData='{"farmFriendlyName":{},"forestryBuildingFriendlyName":[],"foodworldBuildingFriendlyName":[],"farmersmarket2BuildingFriendlyName":[],"artisansvillageBuildingFriendlyName":[]}'
 for n in $(seq 1 $iMaxFarm); do
  jData=$(echo $jData | jq --compact-output '.farmFriendlyName["'$n'"]="'"$sValue $n"'"')
 done
@@ -89,12 +91,14 @@ done
 aVars=("t_farmers_market = "
 "t_feature_name.forestry = "
 "t_feature_name.foodworld = "
-"var cityname2 = ")
+"var cityname2 = "
+"t_settlers_name = ")
 
 aStringVars=( farmersmarket
 forestry
 foodworld
-city2 )
+city2
+artisansvillage )
 
 iIndex=0
 for STR in "${aVars[@]}"; do
@@ -137,6 +141,15 @@ aVars=("t_feature_name.cowracing = "
 for STR in "${aVars[@]}"; do
  sValue=$(grep "$STR" $OUTFILE | sed "s/$STR//" | tr -d '\\;\r' | sed "s/^'//;s/'$//")
  jData=$(echo $jData | jq '.farmersmarket2BuildingFriendlyName |= . + ["'"$sValue"'"]')
+done
+
+# handwerkerdorf
+aVars=("t_mine_name = "
+"t_stonemason_name = ")
+
+for STR in "${aVars[@]}"; do
+ sValue=$(grep "$STR" $OUTFILE | sed "s/$STR//" | tr -d '\\;\r' | sed "s/^'//;s/'$//")
+ jData=$(echo $jData | jq '.artisansvillageBuildingFriendlyName |= . + ["'"$sValue"'"]')
 done
 
 echo $jData | jq '.' >$MFFSTRINGS

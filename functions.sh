@@ -232,7 +232,7 @@ function startOilMill {
  iPID=$((iPID - 115))
  local iRealSlot=$(getRealSlotName $iFarm $iPosition $iSlot)
  # do the mill
- sendAJAXFarmRequest "position=${iPosition}&oil=${iPID}&mode=start&slot=${iRealSlot}&farm=${iFarm}"
+ sendAJAXFarmRequest "farm=${iFarm}&position=${iPosition}&slot=${iRealSlot}&item=${iPID}&mode=start"
 }
 
 function startOilMillNP {
@@ -746,7 +746,7 @@ function checkMunchies {
   aTables=$($JQBIN -r '.datablock.tables | .[] | select(.block != 1 and .locked != 1).id' $FARMDATAFILE)
   for iTable in $aTables; do
    # find a free chair - the logical "or" for .id is needed cuz the source data is inconsistent as of 11/2019
-   iChair=$($JQBIN 'first(.datablock.tables | .[] | select(.id == '${iTable}' or .id == "'${iTable}'").chairs| tostream | select(length == 2)  as [$key, $value] | if ($key[0] | tonumber < 3) and $value == [] then $key[-1] | tonumber else empty end)' $FARMDATAFILE)
+   iChair=$($JQBIN 'first(.datablock.tables | .[] | select(.id == '${iTable}' or .id == "'${iTable}'").chairs | tostream | select(length == 2)  as [$key, $value] | if ($key[0] | tonumber < 3) and $value == [] then $key[-1] | tonumber else empty end)' $FARMDATAFILE)
    if [ -n "$iChair" ]; then
     echo "Sitting munchie with ID ${iID} down at table ${iTable}, chair ${iChair}..."
     # table indices start at 0
@@ -2386,6 +2386,201 @@ function getCarriage {
  iCarriageCapacity=$($JQBIN -r '[.updateblock.train.data.trains[] | select(.station == "'${iStation}'" and .name == "'${sCarriageVariant}'" and .plan == "0")]['${iCarriageIndex}'].maxcapacity' $FARMDATAFILE)
  iSlotsAvailable=$($JQBIN -r '.updateblock.train.config.trains["'${sCarriageVariant}'"].slots' $FARMDATAFILE)
  echo "$iCarriageID $iCarriageCapacity $iSlotsAvailable"
+}
+
+function checkMines {
+ local iSlot=$1
+ local iPosition=$2
+ local iMinerID
+ local iName
+ local iItem
+ local iItemDurability
+ local iPID=$(getConfigValue minerfood)
+ # data template
+ local jData=$($JQBIN '.updateblock.mine.data.productions["'${iSlot}'"]["'${iPosition}'"]' $FARMDATAFILE | $JQBIN --compact-output '. |
+ .slot |= tonumber | .position |= tonumber |
+ del(.id, .unr, .amount, .duration, .reward, .createdate, .finishdate, .remain)')
+ # hmm. item durability is reduced AFTER the reward is collected
+ # the item is purged from the inventory after collection, so no reference
+ # remains as to what kind of item it once was.
+ local aItems=$(echo $jData | $JQBIN '.items[]')
+ for iItem in $aItems; do
+  iItemDurability=$($JQBIN -r '.updateblock.mine.data.items["'${iItem}'"].durability' $FARMDATAFILE)
+  if [ $iItemDurability = 1 ]; then
+   # this item is about to break, let's only collect the goods
+   iName=$(echo $jData | $JQBIN -r '.name')
+   echo "Collecting reward from $iName mine, slot ${iPosition}... (Work stopped due to broken item)"
+   sendAJAXFarmUpdateRequest "slot=${iSlot}&position=${iPosition}&mode=mine_finish_production"
+   return
+  fi
+ done
+ iName=$(echo $jData | $JQBIN -r '.name')
+ echo "Collecting reward from $iName mine, slot ${iPosition}..."
+ sendAJAXFarmUpdateRequest "slot=${iSlot}&position=${iPosition}&mode=mine_finish_production" && sleep 2
+ # since we do not know, if eventually more than one miner can be put into one slot,
+ # we'll treat this as an object
+ local aMinerIDs=$(echo $jData | $JQBIN '.workers[]')
+ local iNeededEnergy=$($JQBIN '.updateblock.mine.config.material["'${iName}'"].energy' $FARMDATAFILE)
+ for iMinerID in $aMinerIDs; do
+  if ! checkMinerEnergy $iMinerID $iNeededEnergy $iPID; then
+   logToFile "${FUNCNAME}: Unable to feed miner"
+   return
+  fi
+ done
+ echo "Starting work in $iName mine, slot ${iPosition}..."
+ jData=$(echo $jData | $JQBIN --compact-output '.' | $JQBIN -r @uri)
+ sendAJAXFarmUpdateRequest "setup=$jData&mode=mine_start_production"
+}
+
+function checkMinerEnergy {
+ # returns true if miner has/gets enough energy
+ local iMinerID=$1
+ local iNeededEnergy=$2
+ local iPID=$3
+ local iEnergyPerFood=$($JQBIN '.updateblock.mine.data.validenergyproducts["'${iPID}'"]' $FARMDATAFILE)
+ local iMinerEnergy=$($JQBIN -r '.updateblock.mine.data.workers["'${iMinerID}'"].energy' $FARMDATAFILE)
+ local iFoodDiff
+ local iAmountInStock
+ local iPosition
+ if [ $iMinerEnergy -ge $iNeededEnergy ]; then
+  return 0
+ fi
+ iFoodDiff=$(((iNeededEnergy + (iEnergyPerFood - 1)) / iEnergyPerFood))
+ iAmountInStock=$(getPIDAmountFromStock $iPID 1)
+ if [ $iAmountInStock -lt $iFoodDiff ]; then
+  # not enough food in stock
+  return 1
+ fi
+ iPosition=$($JQBIN -r '.updateblock.mine.data.workers["'${iMinerID}'"].position' $FARMDATAFILE)
+ echo "Refilling miner's energy in slot ${iPosition}..."
+ sendAJAXFarmUpdateRequest "id=${iMinerID}&pid=${iPID}&amount=${iFoodDiff}&mode=mine_worker_refill"
+ return 0
+}
+
+function doArtisansVillage {
+ local sFarm=$1
+ local sPosition=$2
+ local iSlot=$3
+ if checkQueueSleep ${sFarm}/${sPosition}/${iSlot}; then
+  echo "Set to sleep"
+  return
+ fi
+ local sFunction=$(head -1 ${sFarm}/${sPosition}/${iSlot})
+ check${sFunction} ${sFarm} ${sPosition} ${iSlot}
+ if [ $SKIPQUEUEUPDATE -eq 1 ]; then
+  SKIPQUEUEUPDATE=0
+  return
+ fi
+ updateQueue ${sFarm} ${sPosition} ${iSlot}
+}
+
+function checkStonemason {
+ local sFarm=$1
+ local sPosition=$2
+ local iSlot=$3
+ local iPID
+ local aIDs
+ local sPID
+ local iAmountNeeded
+ local iAmountInStock
+ # if slot is in use, we'll get a customer ID
+ local iID=$($JQBIN -r '.updateblock.stonemason.data.customers[] | select(.slot=="'${iSlot}'").id' $FARMDATAFILE)
+ if [ -z "$iID" ]; then
+  # check if the customer's product can be placed into the designated slot
+  iPID=$(sed '2q;d' ${sFarm}/${sPosition}/${iSlot})
+  iID=$($JQBIN -r '[.updateblock.stonemason.data.customers[] | select(.remain <= 0 and .slot == "0" and .pid == "'${iPID}'").id][0] // empty' $FARMDATAFILE)
+  if [ -z "$iID" ]; then
+   # if there's not a single suitable customer available, we'll send away as many as we can
+   aIDs=$($JQBIN -r '.updateblock.stonemason.data.customers[] | select(.remain <= 0 and .slot == "0").id' $FARMDATAFILE)
+   for iID in $aIDs; do
+    echo "Sending customer with ID ${iID} away..."
+    sendAJAXFarmUpdateRequest "id=${iID}&mode=stonemason_kick_customer" && sleep 1
+   done
+   # no item could be placed. exit without updating the queue
+   SKIPQUEUEUPDATE=1
+   return
+  fi
+  iPID=$($JQBIN -r '.updateblock.stonemason.data.customers["'${iID}'"].pid' $FARMDATAFILE)
+  sPID=$($JQBIN -r '.updateblock.stonemason.config.products["'${iPID}'"].material | keys[0]' $FARMDATAFILE)
+  iAmountNeeded=$($JQBIN '.updateblock.stonemason.config.products["'${iPID}'"].material["'${sPID}'"]' $FARMDATAFILE)
+  iAmountInStock=$($JQBIN '.updateblock.mine.data.stock["'${sPID}'"] // 0' $FARMDATAFILE)
+  if [ $iAmountInStock -lt $iAmountNeeded ]; then
+   logToFile "${FUNCNAME}: Not enough material of type ${sPID} in stock"
+   SKIPQUEUEUPDATE=1
+   return
+  fi
+  echo "Placing item of customer ID ${iID} in stonemason's slot ${iSlot}..."
+  sendAJAXFarmUpdateRequest "customerid=${iID}&slot=${iSlot}&mode=stonemason_set_slot"
+  # speed things up a bit by calling this function again
+  checkStonemason $sFarm $sPosition $iSlot
+  # this returns with SKIPQUEUEUPDATE set to 1, so we don't set it again
+  return
+ fi
+ # find out, what item is being crafted
+ iPID=$($JQBIN -r '.updateblock.stonemason.data.customers["'${iID}'"].pid' $FARMDATAFILE)
+ # how many tiles need work in total?
+ local iMaxGridTiles=$($JQBIN '.updateblock.stonemason.config.products["'${iPID}'"].allowed | length' $FARMDATAFILE)
+ # how many grid tiles are done?
+ local iGridTilesDone=$($JQBIN '[.updateblock.stonemason.data.customers["'${iID}'"].grid[] | select(.remain <= 0).remain] | length' $FARMDATAFILE)
+ if  [ $iMaxGridTiles -eq $iGridTilesDone ]; then
+  echo "Finishing stonemason's production in slot ${iSlot}..."
+  sendAJAXFarmUpdateRequest "slot=${iSlot}&mode=stonemason_finish_grid"
+  # new customer item gets selected earliest next iteration, so let's enforce it
+  PAUSETIME=$((LOGOFFTHRESHOLD - 1))
+  # update the queue
+  return
+ fi
+ # here, we can safely assume, that not all grid tiles are done, time to pull out our plans
+ # we'll be using only non-coin tools
+ local jPlan1='[{"gridtile":1,"tool":1},{"gridtile":16,"tool":1}]'
+ local jPlan2='[{"gridtile":1,"tool":2},{"gridtile":6,"tool":1},{"gridtile":20,"tool":1},{"gridtile":21,"tool":1},{"gridtile":24,"tool":2}]'
+ local jPlan3='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":1},{"gridtile":6,"tool":1},{"gridtile":24,"tool":1},{"gridtile":29,"tool":4},{"gridtile":31,"tool":1},{"gridtile":34,"tool":1}]'
+ local jPlan4='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":1},{"gridtile":5,"tool":2},{"gridtile":23,"tool":4},{"gridtile":25,"tool":3},{"gridtile":28,"tool":3},{"gridtile":35,"tool":2}]'
+ local jPlan5='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":3},{"gridtile":4,"tool":1},{"gridtile":7,"tool":1},{"gridtile":27,"tool":4},{"gridtile":29,"tool":2},{"gridtile":36,"tool":1},{"gridtile":42,"tool":1},{"gridtile":43,"tool":2},{"gridtile":48,"tool":2}]'
+ local jPlan6='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":1},{"gridtile":6,"tool":4},{"gridtile":15,"tool":2},{"gridtile":20,"tool":2},{"gridtile":22,"tool":1},{"gridtile":28,"tool":1},{"gridtile":29,"tool":4},{"gridtile":34,"tool":4},{"gridtile":43,"tool":2},{"gridtile":48,"tool":2}]'
+ local jPlan7='[{"gridtile":1,"tool":4},{"gridtile":7,"tool":4},{"gridtile":17,"tool":1},{"gridtile":24,"tool":1},{"gridtile":33,"tool":3},{"gridtile":44,"tool":4},{"gridtile":48,"tool":3},{"gridtile":49,"tool":3},{"gridtile":64,"tool":1}]'
+ local jPlan8='[{"gridtile":1,"tool":3},{"gridtile":2,"tool":2},{"gridtile":6,"tool":2},{"gridtile":8,"tool":3},{"gridtile":17,"tool":2},{"gridtile":23,"tool":2},{"gridtile":25,"tool":1},{"gridtile":32,"tool":1},{"gridtile":33,"tool":4},{"gridtile":39,"tool":4},{"gridtile":43,"tool":1},{"gridtile":46,"tool":1},{"gridtile":49,"tool":4},{"gridtile":55,"tool":4}]'
+ local jPlan9='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":3},{"gridtile":4,"tool":1},{"gridtile":7,"tool":2},{"gridtile":9,"tool":1},{"gridtile":19,"tool":2},{"gridtile":28,"tool":1},{"gridtile":37,"tool":3},{"gridtile":43,"tool":1},{"gridtile":45,"tool":1},{"gridtile":52,"tool":4},{"gridtile":54,"tool":3},{"gridtile":64,"tool":3},{"gridtile":69,"tool":4},{"gridtile":71,"tool":4},{"gridtile":74,"tool":2},{"gridtile":77,"tool":1}]'
+ local jPlan10='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":3},{"gridtile":7,"tool":4},{"gridtile":9,"tool":3},{"gridtile":19,"tool":4},{"gridtile":21,"tool":4},{"gridtile":24,"tool":4},{"gridtile":26,"tool":4},{"gridtile":37,"tool":4},{"gridtile":39,"tool":2},{"gridtile":42,"tool":2},{"gridtile":44,"tool":4},{"gridtile":48,"tool":3},{"gridtile":52,"tool":1},{"gridtile":55,"tool":4},{"gridtile":62,"tool":4},{"gridtile":66,"tool":3},{"gridtile":73,"tool":2},{"gridtile":76,"tool":1},{"gridtile":79,"tool":2},{"gridtile":81,"tool":1}]'
+ local jPlan11='[{"gridtile":1,"tool":4},{"gridtile":3,"tool":3},{"gridtile":7,"tool":1},{"gridtile":8,"tool":4},{"gridtile":19,"tool":4},{"gridtile":26,"tool":4},{"gridtile":37,"tool":4},{"gridtile":44,"tool":4},{"gridtile":55,"tool":4},{"gridtile":62,"tool":4},{"gridtile":73,"tool":1},{"gridtile":81,"tool":1}]'
+ local jPlan12='[{"gridtile":5,"tool":1},{"gridtile":68,"tool":1},{"gridtile":93,"tool":2},{"gridtile":98,"tool":1},{"gridtile":1,"tool":4},{"gridtile":3,"tool":4},{"gridtile":7,"tool":4},{"gridtile":9,"tool":4},{"gridtile":21,"tool":4},{"gridtile":43,"tool":1},{"gridtile":23,"tool":4},{"gridtile":28,"tool":4},{"gridtile":30,"tool":3},{"gridtile":48,"tool":1},{"gridtile":41,"tool":4},{"gridtile":49,"tool":4},{"gridtile":61,"tool":4},{"gridtile":63,"tool":3},{"gridtile":83,"tool":1},{"gridtile":69,"tool":4},{"gridtile":81,"tool":4},{"gridtile":89,"tool":4}]'
+ local iCount
+ local iGridTile
+ local iTool
+ local iTotalCost
+ local bGridTileStatus
+ local bToolIsAvailable
+ local sPlanName=jPlan$iPID # for indirect parameter expansion
+ for iCount in $(seq 0 $((iMaxGridTiles - 1))); do
+  iGridTile=$(echo "${!sPlanName}" | $JQBIN '.['${iCount}'].gridtile')
+  # has this been worked on yet in any way?
+  bGridTileStatus=$($JQBIN '.updateblock.stonemason.data.customers["'${iID}'"].grid["'${iGridTile}'"]?.remain? | type == "number"' $FARMDATAFILE)
+  if [ "$bGridTileStatus" = "true" ]; then
+   if ! checkTimeRemaining '.updateblock.stonemason.data.customers["'${iID}'"].grid["'${iGridTile}'"].remain'; then
+    # tile work still in progress
+    SKIPQUEUEUPDATE=1
+    return
+   else
+    # tile done, check next
+    continue
+   fi
+  else
+   iTool=$(echo "${!sPlanName}" | $JQBIN '.['${iCount}'].tool')
+   # is the needed tool available?
+   bToolIsAvailable=$($JQBIN '.updateblock.stonemason.data.tools["'${iTool}'"]? | type == "number"' $FARMDATAFILE)
+   if [ "$bToolIsAvailable" = "false" ] || [ -z "$bToolIsAvailable" ]; then
+    # buy a set of tools, get the price for a 10-pack (best bargain)
+    iTotalCost=$($JQBIN -r '.updateblock.stonemason.config.tools["'${iTool}'"].money | to_entries[] | select(.value == 10).key' $FARMDATAFILE)
+    echo "Buying 10x tool no. $iTool for stonemason..."
+    sendAJAXFarmUpdateRequest "tool=${iTool}&currency=${iTotalCost}&mode=stonemason_buy_tool" && sleep 2
+   fi
+   # work the product
+   echo "Starting stonemason's work on tile ${iGridTile} in slot ${iSlot}..."
+   sendAJAXFarmUpdateRequest "customerid=${iID}&tile=${iGridTile}&tool=${iTool}&mode=stonemason_click_tile"
+   SKIPQUEUEUPDATE=1
+   return
+  fi
+ done
 }
 
 function doInfiniteQuest {
@@ -4279,6 +4474,12 @@ function sendAJAXFarmUpdateRequest {
         ;;
     *train_*)
         $JQBIN -s 'del(.[0].updateblock.train.data) | .[0] * .[1]' $FARMDATAFILE $TMPFILE >$OUTFILE
+        ;;
+    *mine_*)
+        $JQBIN -s 'del(.[0].updateblock.mine.data) | .[0] * .[1]' $FARMDATAFILE $TMPFILE >$OUTFILE
+        ;;
+    *stonemason_*)
+        $JQBIN -s 'del(.[0].updateblock.stonemason.data) | .[0] * .[1]' $FARMDATAFILE $TMPFILE >$OUTFILE
         ;;
     *)
         $JQBIN -s '.[0] * .[1]' $FARMDATAFILE $TMPFILE >$OUTFILE

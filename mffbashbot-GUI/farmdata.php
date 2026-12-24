@@ -48,4 +48,15 @@ if (isset($farmdata["updateblock"]["megafield"]["vehicle_slots"])) {
         next($arr);
     }
 }
+
+// stonemason product list
+$stonemasonproductlist = array();
+if (isset($farmdata["updateblock"]["stonemason"]["config"]["products"])) {
+    $arr = $farmdata["updateblock"]["stonemason"]["config"]["products"];
+    while (current($arr)) {
+        $i = key($arr);
+        $stonemasonproductlist[$i] = $arr[$i]["name"];
+        next($arr);
+    }
+}
 ?>
