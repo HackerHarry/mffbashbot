@@ -135,7 +135,8 @@ vehiclemgmt10 = 0
 ovenslot1 = 0
 ovenslot2 = 0
 ovenslot3 = 0
-dotrains = 0"
+dotrains = 0
+minerfood = 0"
 
 if ! uname -a | grep -qi "cygwin"; then
  ISLINUX=mostlikely
@@ -226,6 +227,7 @@ farmersmarket/vet
 farmersmarket2/cowracing
 farmersmarket2/fishing
 farmersmarket2/scouts
+artisansvillage/stonemason
 foodworld/1
 foodworld/2
 foodworld/3
@@ -266,7 +268,10 @@ while [ $INDEX -lt $NUMDIRS ]; do
      touch ${DIRS[$INDEX]}/light
      touch ${DIRS[$INDEX]}/water
      ;;
-   *pets | *vet | *cowracing | *fishing | *scouts)
+   *stonemason)
+     touch ${DIRS[$INDEX]}/4
+     ;;&
+   *pets | *vet | *cowracing | *fishing | *scouts | *stonemason)
      touch ${DIRS[$INDEX]}/1
      touch ${DIRS[$INDEX]}/2
      touch ${DIRS[$INDEX]}/3

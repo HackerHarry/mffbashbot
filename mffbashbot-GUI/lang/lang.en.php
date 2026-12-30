@@ -207,5 +207,6 @@ $strings['servespicehousefarmies'] = 'Serve spice house customers';
 $strings['servespicehousefarmies-tt'] = 'This feature is intended for players who have completed quest serial six and ONLY WORKS IF unserviceable spice house customers are sent away!';
 $strings['dotrains'] = 'Load and dispatch trains';
 $strings['dotrains-tt'] = 'Trains are only loaded and dispatched if all prerequisites are met';
+$strings['minerfood'] = 'Refill energy & mine materials';
 // $strings[''] = '';
 ?>

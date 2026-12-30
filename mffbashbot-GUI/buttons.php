@@ -129,6 +129,7 @@ echo "<input type=\"image\" src=\"image/farmersmarket.png\" class=\"navilink\" t
 <input type=\"image\" src=\"image/farmersmarket2.png\" class=\"navilink\" title=\"{$strings['farmFriendlyName']['farmersmarket2']}\" name=\"farmersmarket2\" onclick=\"document.venueselect.farm.value='farmersmarket2'; document.venueselect.action='showvenue.php'; this.form.submit()\">
 <input type=\"image\" src=\"image/forestry.png\" class=\"navilink\" title=\"{$strings['farmFriendlyName']['forestry']}\" name=\"forestry\" onclick=\"document.venueselect.farm.value='forestry'; this.form.action='showvenue.php'; this.form.submit()\">
 <input type=\"image\" src=\"image/foodworld.png\" class=\"navilink\" title=\"{$strings['farmFriendlyName']['foodworld']}\" name=\"foodworld\" onclick=\"document.venueselect.farm.value='foodworld'; this.form.action='showvenue.php'; this.form.submit()\">
+<input type=\"image\" src=\"image/artisansvillage.png\" class=\"navilink\" title=\"{$strings['farmFriendlyName']['artisansvillage']}\" name=\"artisansvillage\" onclick=\"document.venueselect.farm.value='artisansvillage'; this.form.action='showvenue.php'; this.form.submit()\">
 <input type=\"image\" src=\"image/navi_city2.png\" class=\"navilink\" title=\"{$strings['farmFriendlyName']['city2']}\" name=\"city2\" onclick=\"document.venueselect.farm.value='city2'; this.form.action='showvenue.php'; this.form.submit()\">
 <input type=\"image\" src=\"image/runbot.png\" class=\"navilink\" name=\"runbot\" title=\"{$strings['forcebotstart']}\" onclick=\"document.venueselect.farm.value='runbot'; this.form.submit()\">&nbsp;
 <input type=\"button\" name=\"logon\" class=\"btn btn-warning btn-sm logonbtn\" value=\"{$strings['logon']}\" onclick=\"this.form.action='index.php'; this.form.submit()\">
@@ -324,7 +325,7 @@ for ($i = 1; $i <= 4; $i++) {
  <option value=\"0\" id=\"fs0\">Sleep</option>\n";
  // indizes, die bereits als "o"-wert existieren dürfen nicht mit verschiedenem index erneut erzeugt werden
  // daher bekommt der obststand ein eigenes präfix
- CreateOptionsWithID("fs", 1, 2, 3, 4, 5, 6, 7, 8, 17, 18, 19, 20, 21, 22, 23, 24, 26, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 108, 109, 112, 113, 114, 115, 126, 127, 128, 153, 154, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 825, 826, 827, 828, 829, 830, 831, 832, 833, 834);
+ CreateOptionsWithID("fs", 1, 2, 3, 4, 5, 6, 7, 8, 17, 18, 19, 20, 21, 22, 23, 24, 26, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 108, 109, 112, 113, 114, 115, 126, 127, 128, 153, 154, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 825, 826, 827, 828, 829, 830, 831, 832, 833, 834, 1200);
  echo "</select>&nbsp;{$strings['slot']}&nbsp;$i
 </td></tr>";
 }
@@ -333,7 +334,7 @@ for ($i = 1; $i <= 3; $i++) {
  echo "<tr><td>
  <select id=\"fruitstall2slot$i\" name=\"fruitstall2slot$i\" onchange=\"saveMisc();\">
  <option value=\"0\" id=\"2fs0\">Sleep</option>\n";
- CreateOptionsWithID("2fs", 1, 2, 3, 4, 5, 6, 7, 8, 17, 18, 19, 20, 21, 22, 23, 24, 26, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 108, 109, 112, 113, 114, 115, 126, 127, 128, 153, 154, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 825, 826, 827, 828, 829, 830, 831, 832, 833, 834);
+ CreateOptionsWithID("2fs", 1, 2, 3, 4, 5, 6, 7, 8, 17, 18, 19, 20, 21, 22, 23, 24, 26, 29, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 108, 109, 112, 113, 114, 115, 126, 127, 128, 153, 154, 351, 352, 353, 354, 355, 356, 357, 358, 359, 360, 361, 825, 826, 827, 828, 829, 830, 831, 832, 833, 834, 1200);
  echo "</select>&nbsp;{$strings['slot']}&nbsp;$i
 </td></tr>";
 }
@@ -508,6 +509,17 @@ if ($farmdata["updateblock"]["farmersmarket"]["pos"][11]["name"]) {
 } else {
  echo "<tr><th>{$strings['notavailable']}</th></tr>";
 }
+ echo "<tr><th>{$strings['artisansvillageBuildingFriendlyName'][0]}</th></tr>";
+ if ($farmdata["updateblock"]["mine"]) {
+  echo "<tr><td>
+  <select id=\"minerfood\" name=\"minerfood\" onchange=\"saveMisc();\">
+  <option value=\"0\" id=\"mf0\">Sleep</option>\n";
+  CreateMinerFoodOptionsWithIDfromArray(array_keys($farmdata["updateblock"]["mine"]["data"]["validenergyproducts"]));
+  echo "</select>&nbsp;{$strings['minerfood']}
+  </td></tr>\n";
+  } else {
+   echo "<tr><th>{$strings['notavailable']}</th></tr>";
+  }
 // race cow slots
 echo "</table>
 </div>
@@ -628,7 +640,7 @@ $expectedKeys = [ 'carefood', 'caretoy', 'careplushy', 'dodog', 'dologinbonus',
 'summercut', 'wintercut', 'vinedefoliation', 'vinefertiliser', 'vinewater',
 'buyvinetillsunny', 'vinefullservice', 'sushibarsoup', 'sushibarsalad',
 'sushibarsushi', 'sushibardessert', 'scoutfood', 'doinsecthotel', 'doeventgarden',
-'dogreenhouse', 'ovenslot1', 'ovenslot2', 'ovenslot3', 'dotrains'];
+'dogreenhouse', 'ovenslot1', 'ovenslot2', 'ovenslot3', 'dotrains', 'minerfood'];
 // make sure missing options don't mess up the options' display
 for ($i = 0; $i < count($expectedKeys); $i++)
  if (!isset($configContents[$expectedKeys[$i]]))
@@ -731,6 +743,9 @@ echo " document.getElementById('ovenslot3').selectedIndex = document.getElementB
 $savedValue = $configContents['scoutfood'];
 echo "if (document.getElementById('scoutfood') !== null)
  document.getElementById('scoutfood').selectedIndex = document.getElementById('o$savedValue').index;\n";
+$savedValue = $configContents['minerfood'];
+echo "if (document.getElementById('minerfood') !== null)
+ document.getElementById('minerfood').selectedIndex = document.getElementById('mf$savedValue').index;\n";
 
 reset($togglesarray);
 for ($i = 0; $i < count($togglesarray); $i++) {

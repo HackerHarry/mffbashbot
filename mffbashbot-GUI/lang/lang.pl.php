@@ -206,5 +206,6 @@ $strings['servespicehousefarmies'] = 'zrób zadanie klient przypraw';
 $strings['servespicehousefarmies-tt'] = 'zrób zadanie klient przypraw';
 $strings['dotrains'] = 'n/a';
 $strings['dotrains-tt'] = 'n/a';
+$strings['minerfood'] = 'n/a';
 // $strings[''] = '';
 ?>

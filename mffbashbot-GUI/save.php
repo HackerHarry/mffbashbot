@@ -58,6 +58,7 @@ switch ($farm) {
  exit("0");
  break;
 
+ case "artisansvillage";
  case "farmersmarket":
  case "farmersmarket2":
  case "foodworld":
@@ -66,6 +67,7 @@ switch ($farm) {
   $farm == "foodworld" ? $position = ["1", "2", "3", "4"] : '';
   $farm == "farmersmarket" ? $position = ["flowerarea", "nursery", "monsterfruit", "pets", "vet"] : '';
   $farm == "farmersmarket2" ? $position = ["cowracing", "fishing", "scouts"] : '';
+  $farm == "artisansvillage" ? $position = ["stonemason"] : '';
   for ($poscount = 0; $poscount <= (count($position) - 1); $poscount++) {
    if (strrpos($queue[$poscount], "-") !== false) {
     $slots = explode("-", $queue[$poscount]); // handle 3 slots
@@ -191,6 +193,7 @@ switch ($farm) {
   $configContents['ovenslot2'] = $_POST["ovenslot2"];
   $configContents['ovenslot3'] = $_POST["ovenslot3"];
   $configContents['dotrains'] = $_POST["dotrainstoggle"];
+  $configContents['minerfood'] = $_POST["minerfood"];
 
   // clean up deprecated variables
   // if (isset($configContents['megafieldinstantplant'])) unset($configContents['megafieldinstantplant']);
