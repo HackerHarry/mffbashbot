@@ -53,7 +53,7 @@ $strings['expresstrain'] = 'Експресен влак';
 $strings['freighttrain'] = 'Товарен влак';
 $strings['moped'] = 'Мотопед';
 $strings['oxcart'] = 'Волска каруца';
-$strings['lighttruck'] = 'Светлинен камион';
+$strings['lighttruck'] = 'Лек камион';
 $strings['suv'] = 'СЮВ';
 // lorry is used twice, so it's missing here
 $strings['autotransport5'] = 'Транспортиране на стоки от/към Ферма 5';
@@ -214,6 +214,6 @@ $strings['servespicehousefarmies'] = 'Сервирай на клиентите �
 $strings['servespicehousefarmies-tt'] = 'Тази функция е предназначена за играчи, които са завършили шеста поредица от куестове и РАБОТИ САМО АКО неработещите клиенти на къщата за подправки бъдат изгонени!';
 $strings['dotrains'] = 'Товарене и изпращане на влакове';
 $strings['dotrains-tt'] = 'Влаковете се товарят и изпращат само ако са изпълнени всички предварителни изисквания.';
-$strings['minerfood'] = 'n/a';
+$strings['minerfood'] = 'Допълване на енергия и минни материали';
 // $strings[''] = '';
 ?>
